@@ -103,8 +103,8 @@ main{padding:34px 0 64px}.welcome{display:flex;justify-content:space-between;ali
 <div id="indicatorCards" class="indicator-grid"><div class="empty"><strong>Загружаем справочник показателей</strong>Карточки появятся после загрузки каталога.</div></div>
 </div>
 <div class="subpanel" id="summary"><div id="summaryContent" class="empty"><strong>Сводка появится после загрузки анализа</strong>Здесь будут собраны показатели и их отклонения от доступных справочных интервалов.</div></div>
-<div class="subpanel" id="diagnosis"><div class="notice">Это не диагностика и не оценка вероятности заболевания. Ниже приводятся только возможные ассоциации из справочника для отдельных отклонений. Причину определяет врач с учётом клинической картины.</div><div id="causeContent" class="empty"><strong>Пока нет данных для пояснений</strong>Добавьте значения показателей.</div></div><div class="empty"><strong>Интерпретация пока не сформирована</strong>После подключения проверенного аналитического модуля здесь будут отображаться пояснения к отклонениям, без подмены врачебного диагноза.</div></div>
-<div class="subpanel" id="recommendations"><div class="empty"><strong>Рекомендации пока не сформированы</strong>Здесь будут отображаться следующие шаги и подходящие медицинские специалисты с объяснением причин направления.</div></div>
+<div class="subpanel" id="diagnosis"><div class="notice">Автоматическая справочная интерпретация по введённым значениям и доступным референсам. Это не диагноз и не оценка вероятности заболевания; причины отклонений устанавливает врач.</div><div id="interpretationContent" class="empty"><strong>Ожидание данных</strong>Пояснения сформируются после анализа показателей.</div><div id="causeContent" class="empty"><strong>Возможные ассоциации</strong>Добавьте значения показателей.</div></div>
+<div class="subpanel" id="recommendations"><div id="recommendationContent" class="empty"><strong>Ожидание данных</strong>Следующие шаги появятся после анализа результатов.</div></div>
 </div>
 </section>
 
@@ -193,10 +193,10 @@ function renderLatest(){
  $('latestMeta').textContent=fmtDate(latest.createdAt)+' · '+(latest.patient?.laboratory||'Лаборатория не указана');
  $('latestSource').textContent=latest.source==='ocr_upload'?'Загрузка файла':'Анкета';
  const isDemo=String(latest.status||'').includes('demo');
- $('latestNotice').textContent=isDemo?'Демонстрационный режим: запись сохранена в браузере. Распознавание файла и клинически валидированная интерпретация не подключены.':'Показаны значения из сохранённой записи. Сверяйте референсные интервалы с бланком вашей лаборатории.';
+ $('latestNotice').textContent=isDemo?'Демонстрационная запись сохранена в браузере. Справочный модуль сравнивает значения с доступными интервалами; распознавание файла и клинический диагноз не выполняются.':'Показаны сохранённые значения. Справочная интерпретация не заменяет референсы лаборатории и оценку врача.';
  const rows=currentRows();
  $('indicatorCards').innerHTML=rows.length?rows.map(buildCard).join(''):'<div class="empty"><strong>В этой записи нет числовых значений</strong>Добавьте показатели вручную или дождитесь подключения распознавания.</div>';
- renderSummary(rows,latest);renderCauses(rows,latest);
+ renderSummary(rows,latest);renderCauses(rows,latest);renderInterpretation(rows,latest);renderRecommendations(rows,latest);
 }
 function renderSummary(rows,latest){
  if(!rows.length){$('summaryContent').innerHTML='<div class="empty"><strong>Недостаточно данных</strong>В выбранной записи нет числовых значений.</div>';return;}
@@ -213,6 +213,52 @@ function renderCauses(rows,latest){
   return '<article class="cause-card"><span class="cause-tag">Возможные ассоциации · не диагноз</span><h3>'+escapeHtml(x.ind.name)+' ('+escapeHtml(x.ind.short_name_latin)+')</h3><p>Значение '+escapeHtml(String(x.e.value))+' '+escapeHtml(x.e.unit||'')+' — '+escapeHtml(x.status.label.toLowerCase())+'.</p><p><strong>В справочнике указаны:</strong></p><ul>'+ (items||'<li>Нет справочных пояснений</li>')+'</ul></article>';
  }).join('')+'</div>';
 }
+
+function entryByCode(rows,code){return rows.find(e=>{const ind=getIndicator(e);return ind?.short_name_latin===code||ind?.id===code||e.latin===code||e.id===code;});}
+function statusFor(rows,code,latest){const e=entryByCode(rows,code);if(!e)return null;const ind=getIndicator(e),range=getRange(ind,latest.patient||profile,e);return {e,ind,range,status:classify(Number(e.value),range,e,ind)};}
+function renderInterpretation(rows,latest){
+ const host=$('interpretationContent');if(!host)return;
+ const evaluated=rows.map(e=>{const ind=getIndicator(e),range=getRange(ind,latest.patient||profile,e);return {e,ind,range,status:classify(Number(e.value),range,e,ind)};});
+ const deviations=evaluated.filter(x=>x.status.key==='low'||x.status.key==='high');
+ const unknown=evaluated.filter(x=>x.status.key==='unknown');
+ const notes=[];
+ const hgb=statusFor(rows,'HGB',latest),mcv=statusFor(rows,'MCV',latest),mch=statusFor(rows,'MCH',latest),rdw=statusFor(rows,'RDW-CV',latest);
+ if(hgb?.status.key==='low'){
+  if(mcv?.status.key==='low') notes.push('Гемоглобин ниже ориентира, а MCV также снижен: это сочетание описывают как микроцитарный профиль. Среди возможных причин встречаются дефицит железа и некоторые гемоглобинопатии; одного ОАК недостаточно, чтобы установить причину.');
+  else if(mcv?.status.key==='high') notes.push('Гемоглобин ниже ориентира при повышенном MCV: это макроцитарный профиль. Врач может рассмотреть дефицит B12/фолата, влияние лекарств и другие причины.');
+  else if(mcv?.status.key==='normal') notes.push('Гемоглобин ниже ориентира при MCV в пределах интервала: нормоцитарный профиль. Возможные причины разнообразны; оценка зависит от ретикулоцитов, симптомов и других исследований.');
+  else notes.push('Гемоглобин ниже доступного ориентира. Для уточнения характера изменения важны MCV, MCH, RDW, ретикулоциты и клинический контекст.');
+ }
+ if(rdw?.status.key==='high') notes.push('RDW выше ориентира означает больший разброс эритроцитов по размеру; его оценивают вместе с MCV и гемоглобином, а не отдельно.');
+ const wbc=statusFor(rows,'WBC',latest),neut=statusFor(rows,'NEUT#',latest),lymph=statusFor(rows,'LYMPH#',latest);
+ if(wbc&&(wbc.status.key==='high'||wbc.status.key==='low')) notes.push('Общее количество лейкоцитов отклоняется от доступного ориентира. Для понимания профиля важны абсолютные значения нейтрофилов и лимфоцитов, симптомы, лекарства и динамика.');
+ if(neut&&(neut.status.key==='low'||neut.status.key==='high')) notes.push('Абсолютное количество нейтрофилов отклоняется от ориентира. Процент нейтрофилов сам по себе не заменяет абсолютное значение.');
+ if(lymph&&(lymph.status.key==='low'||lymph.status.key==='high')) notes.push('Абсолютное количество лимфоцитов отклоняется от ориентира; процент следует оценивать совместно с WBC и абсолютным числом клеток.');
+ const plt=statusFor(rows,'PLT',latest);
+ if(plt&&(plt.status.key==='low'||plt.status.key==='high')) notes.push('Количество тромбоцитов отклоняется от ориентира. Важны подтверждение результата, наличие кровоточивости/синяков или тромбозов и оценка остальных показателей.');
+ if(!deviations.length){
+  host.className='empty';host.innerHTML='<strong>Выраженных отклонений по доступным интервалам не обнаружено</strong>Это не исключает заболевание. Учитывайте симптомы, референсы лаборатории и рекомендации врача.';return;
+ }
+ const intro='<p class="sub">Сопоставлено показателей: '+evaluated.length+'. Отклонений: '+deviations.length+'. Без подходящего референса: '+unknown.length+'.</p>';
+ const bullets=(notes.length?notes:['Обнаружены отклонения от доступных интервалов. Каждый результат следует оценивать в составе всего анализа и с учётом клинических данных.']).map(x=>'<li>'+escapeHtml(x)+'</li>').join('');
+ const caution=unknown.length?'<p class="sub">Для '+unknown.length+' показателей нельзя выполнить корректное сравнение: отсутствует подходящий референс, возрастно-половой профиль или совместимость единиц.</p>':'';
+ host.className='cause-card';host.innerHTML='<span class="cause-tag">Справочная интерпретация · не диагноз</span>'+intro+'<ul>'+bullets+'</ul>'+caution+'<p class="ref-caption">Алгоритм использует только введённые значения и правила сопоставления; он не рассчитывает вероятность заболеваний и не заменяет клиническую оценку.</p>';
+}
+function renderRecommendations(rows,latest){
+ const host=$('recommendationContent');if(!host)return;
+ if(!rows.length){host.className='empty';host.innerHTML='<strong>Недостаточно данных</strong>Добавьте числовые показатели и референсные интервалы лаборатории.';return;}
+ const evaluated=rows.map(e=>{const ind=getIndicator(e),range=getRange(ind,latest.patient||profile,e);return {e,ind,range,status:classify(Number(e.value),range,e,ind)};});
+ const deviations=evaluated.filter(x=>x.status.key==='low'||x.status.key==='high'),unknown=evaluated.filter(x=>x.status.key==='unknown');
+ const actions=[];
+ if(unknown.length) actions.push(['Проверить исходный бланк','Сверьте единицы измерения и референсные интервалы. Если в бланке диапазон отличается от справочного, ориентируйтесь на диапазон лаборатории.']);
+ if(deviations.length) actions.push(['Обсудить результаты с терапевтом','Покажите полный бланк анализа и сообщите о симптомах, хронических заболеваниях и принимаемых лекарствах. Врач решит, нужно ли повторить ОАК или назначить дополнительные исследования.']);
+ const multiLine=['HGB','RBC','HCT','WBC','PLT'].map(code=>statusFor(rows,code,latest)).filter(x=>x&&(x.status.key==='low'||x.status.key==='high')).length;
+ if(multiLine>=2) actions.push(['Рассмотреть консультацию гематолога по назначению врача','Изменения затрагивают несколько клеточных показателей. Это не означает заболевание крови, но может потребовать экспертной оценки, особенно если отклонения выраженные или сохраняются.']);
+ if(!deviations.length) actions.push(['Сохранить результат для сравнения','При наличии предыдущих анализов сравнивайте динамику, по возможности выполненных в одной лаборатории. При жалобах обратитесь к врачу независимо от отметок в приложении.']);
+ const list=actions.map((a,i)=>'<article class="cause-card"><span class="cause-tag">Шаг '+(i+1)+'</span><h3>'+escapeHtml(a[0])+'</h3><p>'+escapeHtml(a[1])+'</p></article>').join('');
+ host.className='';host.innerHTML='<p class="sub">Предлагаемые информационные шаги сформированы по отмеченным отклонениям и полноте данных. Это не назначение обследований или лечения.</p><div class="cause-list">'+list+'</div><div class="notice" style="margin-top:14px">При внезапной выраженной слабости, одышке в покое, боли в груди, обмороке, активном кровотечении или резком ухудшении самочувствия нужна срочная медицинская помощь — не ждите автоматической оценки приложения.</div><p class="ref-caption">Основание: клинические справочные материалы по ОАК и анемии; конкретный план определяет медицинский специалист.</p>';
+}
+
 function renderHistory(){
  const filter=$('historyPeriod').value,now=Date.now();
  const list=analyses.filter(a=>{const t=new Date(a.createdAt).getTime();if(!Number.isFinite(t))return filter==='all';return filter==='all'||(filter==='year'&&now-t<=365*86400000&&t<=now)||(filter==='month'&&now-t<=31*86400000&&t<=now)});
