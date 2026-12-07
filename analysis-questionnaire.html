@@ -46,7 +46,8 @@ button{border:0;border-radius:11px;min-height:43px;padding:0 18px;font-family:in
 <section class="step active" id="s1">
 <div class="card"><h2>Данные пациента</h2><div class="grid">
 <div class="field full"><label class="caption" for="patientName">Имя</label><input id="patientName" name="patientName" type="text" placeholder="Например, Анна" required></div>
-<div class="field"><label class="caption" for="lab">Лаборатория</label><input id="lab" name="laboratory" type="text" placeholder="Название лаборатории"></div>
+<div class="field"><label class="caption" for="lab">Лаборатория</label><select id="lab" name="laboratory"><option value="">Выберите лабораторию</option><option value="Инвитро">Инвитро</option><option value="Гемотест">Гемотест</option><option value="Хеликс">Хеликс</option><option value="СИТИЛАБ">СИТИЛАБ</option><option value="KDL">KDL</option><option value="CMD">CMD</option><option value="LabQuest">LabQuest</option><option value="Другая лаборатория">Другая лаборатория</option></select></div>
+<div class="field full conditional" id="otherLabField"><label class="caption" for="otherLab">Название лаборатории</label><input id="otherLab" name="otherLaboratory" type="text" placeholder="Введите название лаборатории"></div>
 <div class="field"><label class="caption" for="age">Возраст, лет</label><input id="age" name="age" type="number" min="0" max="120" placeholder="Например, 34" required></div>
 <div class="field full"><label class="caption">Пол</label><div class="choices">
 <label class="choice"><input type="radio" name="sex" value="Женский" required> Женский</label><label class="choice"><input type="radio" name="sex" value="Мужской"> Мужской</label><label class="choice"><input type="radio" name="sex" value="Не указан"> Не указывать</label></div></div>
@@ -70,6 +71,15 @@ button{border:0;border-radius:11px;min-height:43px;padding:0 18px;font-family:in
 <script>
 const form=document.getElementById('form');
 const cycle=document.getElementById('cycle');
+const labSelect=document.getElementById('lab');
+const otherLabField=document.getElementById('otherLabField');
+const otherLabInput=document.getElementById('otherLab');
+labSelect.addEventListener('change',()=>{
+ const isOther=labSelect.value==='Другая лаборатория';
+ otherLabField.classList.toggle('visible',isOther);
+ otherLabInput.required=isOther;
+ if(!isOther)otherLabInput.value='';
+});
 let indicatorCatalog=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const prettyUnit=u=>({'g/L':'г/л','g/dL':'г/дл','10^12/L':'×10¹²/л','10^6/µL':'×10⁶/мкл','10^9/L':'×10⁹/л','10^3/µL':'×10³/мкл','fL':'фл','pg':'пг','L/L':'л/л','%':'%'}[u]||u);
@@ -152,7 +162,7 @@ document.getElementById('submitForm').addEventListener('click',async ()=>{
  const fd=new FormData(form);
  const patient={
   name:String(fd.get('patientName')||'').trim(),
-  laboratory:String(fd.get('laboratory')||'').trim(),
+  laboratory:(String(fd.get('laboratory')||'')==='Другая лаборатория'?String(fd.get('otherLaboratory')||'').trim():String(fd.get('laboratory')||'').trim()),
   age:Number(fd.get('age')),
   sex:String(fd.get('sex')||''),
   cyclePhase:String(fd.get('cyclePhase')||''),
