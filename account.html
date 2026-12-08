@@ -138,12 +138,13 @@ function getIndicator(entry){
  return catalog.indicators.find(x=>x.id===entry.id)||catalog.indicators.find(x=>x.short_name_latin&&x.short_name_latin.toLowerCase()===String(entry.latin||'').toLowerCase())||catalog.indicators.find(x=>x.short_name_latin&&x.short_name_latin.toLowerCase()===String(entry.short_name_latin||'').toLowerCase())||null;
 }
 function getRange(ind,patient,entry){
- if(entry.referenceRange&&Number.isFinite(Number(entry.referenceRange.lower))&&Number.isFinite(Number(entry.referenceRange.upper)))return {...entry.referenceRange,unit:entry.referenceRange.unit||entry.unit,source_type:'laboratory_specific'};
+ const savedRange=entry.referenceRange;
+ if(savedRange&&Number.isFinite(Number(savedRange.lower))&&Number.isFinite(Number(savedRange.upper))&&Number(savedRange.upper)>Number(savedRange.lower))return {...savedRange,unit:savedRange.unit||entry.unit,source_type:'laboratory_specific'};
  const age=Number(patient?.age);
  const sex=String(patient?.sex||'').toLowerCase().startsWith('жен')?'female':String(patient?.sex||'').toLowerCase().startsWith('муж')?'male':'unknown';
  const ranges=(ind?.reference_ranges||[]).filter(r=>{
   const min=r.age_min_years??0,max=r.age_max_years??Infinity;
-  return (!Number.isFinite(age)||age>=min&&age<=(max??Infinity))&&(r.sex==='all'||r.sex===sex&&sex!=='unknown');
+  return (!Number.isFinite(age)||age>=min&&age<=(max??Infinity))&&(r.sex==='all'||r.sex===sex&&sex!=='unknown')&&Number.isFinite(Number(r.lower))&&Number.isFinite(Number(r.upper))&&Number(r.upper)>Number(r.lower);
  });
  return ranges.length===1?ranges[0]:null;
 }
@@ -268,6 +269,7 @@ function renderRecommendations(rows,latest,evaluated){
  const multiLine=['HGB','RBC','HCT','WBC','PLT'].map(code=>statusFor(rows,code,latest,evaluated)).filter(x=>x&&(x.status.key==='low'||x.status.key==='high')).length;
  if(multiLine>=2) actions.push(['Рассмотреть консультацию гематолога по назначению врача','Изменения затрагивают несколько клеточных показателей. Это не означает заболевание крови, но может потребовать экспертной оценки, особенно если отклонения выраженные или сохраняются.']);
  if(!deviations.length) actions.push(['Сохранить результат для сравнения','При наличии предыдущих анализов сравнивайте динамику, по возможности выполненных в одной лаборатории. При жалобах обратитесь к врачу независимо от отметок в приложении.']);
+ else actions.push(['Сопоставить с предыдущими результатами','Сохраните полный бланк и сравнивайте показатели с предыдущими анализами, по возможности выполненными в одной лаборатории. Изменения в динамике обсуждайте с лечащим врачом.']);
  const list=actions.map((a,i)=>'<article class="cause-card"><span class="cause-tag">Шаг '+(i+1)+'</span><h3>'+escapeHtml(a[0])+'</h3><p>'+escapeHtml(a[1])+'</p></article>').join('');
  host.className='';host.innerHTML='<p class="sub">Предлагаемые информационные шаги сформированы по отмеченным отклонениям и полноте данных. Это не назначение обследований или лечения.</p><div class="cause-list">'+list+'</div><div class="notice" style="margin-top:14px">При внезапной выраженной слабости, одышке в покое, боли в груди, обмороке, активном кровотечении или резком ухудшении самочувствия нужна срочная медицинская помощь — не ждите автоматической оценки приложения.</div><p class="ref-caption">Основание: клинические справочные материалы по ОАК и анемии; конкретный план определяет медицинский специалист.</p>';
 }
