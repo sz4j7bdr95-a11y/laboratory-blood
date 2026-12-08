@@ -45,6 +45,10 @@ main{padding:34px 0 64px}.welcome{display:flex;justify-content:space-between;ali
 .range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;gap:8px}
 .indicator-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:var(--muted)}
 .indicator-foot span{font-weight:700}
+/* Скрываем референсные значения только в карточках показателей; расчёты продолжают использовать исходные диапазоны. */
+.indicator-card .range-track,
+.indicator-card .range-labels,
+.indicator-card .indicator-foot{display:none}
 .status.low,.status.high{background:#fff0ee;color:#a33d39}.status.normal{background:#e8f6ef;color:#23754f}
 .ref-caption{font-size:10px;color:#8a989f;margin-top:8px}
 .summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
