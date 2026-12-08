@@ -399,54 +399,6 @@
 const LAB1_STATE_PREFIX='LAB1_STATE_V1:';
 function lab1ReadState(){try{const raw=String(window.name||'');if(!raw.startsWith(LAB1_STATE_PREFIX))return {profile:{},analyses:[]};const parsed=JSON.parse(raw.slice(LAB1_STATE_PREFIX.length));return {profile:parsed.profile&&typeof parsed.profile==='object'?parsed.profile:{},analyses:Array.isArray(parsed.analyses)?parsed.analyses:[]};}catch(_){return {profile:{},analyses:[]};}}
 function lab1WriteState(state){const safe={profile:state.profile&&typeof state.profile==='object'?state.profile:{},analyses:Array.isArray(state.analyses)?state.analyses:[]};window.name=LAB1_STATE_PREFIX+JSON.stringify(safe);return lab1ReadState();}
-
-    const sendFileButton = document.getElementById('sendFileButton');
-    const uploadStatus = document.getElementById('uploadStatus');
-    let selectedFile = null;
-
-    input.addEventListener('change', () => {
-      selectedFile = input.files[0] || null;
-      showFile(selectedFile);
-      sendFileButton.disabled = !selectedFile || !fileName.textContent.startsWith('Выбран файл:');
-    });
-    uploadButton.addEventListener('click', () => input.click());
-
-    sendFileButton.addEventListener('click', () => {
-      if (!selectedFile) return;
-      const record = {
-        id: 'demo-' + Date.now(),
-        createdAt: new Date().toISOString(),
-        source: 'ocr_upload',
-        fileName: selectedFile.name,
-        status: 'processing_demo',
-        patient: lab1ReadState().profile,
-        indicators: [],
-        summary: 'Файл принят в демонстрационном сценарии. OCR и медицинская интерпретация пока не подключены.'
-      };
-      const state = lab1ReadState();
-      const records = [record, ...state.analyses.filter(item => item && item.id !== record.id)];
-      lab1WriteState({profile: state.profile, analyses: records});
-      uploadStatus.textContent = 'Файл принят. Подготавливаем личный кабинет…';
-      sendFileButton.disabled = true;
-      setTimeout(() => { window.location.href = 'account.html?analysis=' + encodeURIComponent(record.id); }, 1400);
-    });
-    ['dragenter', 'dragover'].forEach(eventName => dropZone.addEventListener(eventName, event => {
-      event.preventDefault();
-      dropZone.classList.add('dragover');
-    }));
-    ['dragleave', 'drop'].forEach(eventName => dropZone.addEventListener(eventName, event => {
-      event.preventDefault();
-      dropZone.classList.remove('dragover');
-    }));
-    dropZone.addEventListener('drop', event => {
-      const file = event.dataTransfer.files[0];
-      if (!file) return;
-      try { input.files = event.dataTransfer.files; } catch (_) {}
-      selectedFile = file;
-      showFile(file);
-      sendFileButton.disabled = !fileName.textContent.startsWith('Выбран файл:');
-    });
-  
   </script>
 
 <script>
