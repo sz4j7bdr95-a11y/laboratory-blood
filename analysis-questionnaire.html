@@ -132,7 +132,7 @@ function step(n){
  document.getElementById('s2').classList.toggle('active',!first);
  document.getElementById('kicker').textContent=first?'Шаг 1 из 2':'Шаг 2 из 2';
  document.getElementById('title').textContent=first?'Информация о пациенте':'Показатели анализа';
- document.getElementById('intro').textContent=first?'Заполните основные данные — они помогут корректно учитывать особенности лабораторных показателей.':'Введите значения из лабораторного бланка. Список полей сформирован из встроенного каталога показателей ОАК.';
+ document.getElementById('intro').textContent=first?'Заполните основные данные — они помогут корректно учитывать особенности лабораторных показателей.':'Введите данные';
  document.getElementById('p2').classList.toggle('on',!first);
  document.querySelectorAll('.error').forEach(e=>e.classList.remove('show'));
 }
