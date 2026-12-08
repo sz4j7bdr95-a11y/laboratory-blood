@@ -21,7 +21,10 @@ input[type=radio]{accent-color:var(--brand)}.conditional{display:none}.condition
 .hint,.fine{color:#53656f;font-size:11px;margin:6px 0 0}
 .category{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.category p{color:var(--muted);font-size:12px;margin:-10px 0 16px}
 .badge{font-size:10px;font-weight:800;color:var(--brand);background:var(--mint);padding:5px 9px;border-radius:20px}
-.indicators{display:grid;gap:10px}.indicator{display:grid;grid-template-columns:1.2fr .8fr .7fr;gap:10px;align-items:end;padding:12px;border:1px solid #e6eeeb;border-radius:12px;background:#fcfefd}
+.indicators{display:grid;gap:10px}
+/* Показываем в списке ОАК только название показателя, скрывая сокращение и пояснение под ним. */
+.indicator > div:first-child > small{display:none}
+.indicator{display:grid;grid-template-columns:1.2fr .8fr .7fr;gap:10px;align-items:end;padding:12px;border:1px solid #e6eeeb;border-radius:12px;background:#fcfefd}
 .indicator strong{display:block;font-size:13px}.indicator small{font-size:10px;color:#53656f}.reference{display:block;color:#53656f;font-size:10px;line-height:1.35;margin-top:5px}.reference a{color:inherit;text-decoration:underline}
 .indicator .caption{font-size:10px}.indicator input{height:39px}
 .actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
