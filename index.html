@@ -144,7 +144,18 @@
     .faq-item[open] summary::after { content: "−"; }
     .faq-item p { max-width: 720px; margin: -4px 0 20px; color: var(--muted); font-size: 14px; }
     footer { padding: 48px 0 24px; color: #d9e7e4; background: #173a3b; }
-    .footer-main { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; padding-bottom: 36px; }
+    .footer-main { display: grid; grid-template-columns: 1fr; gap: 0; padding-bottom: 32px; }
+    .footer-about, .footer-col[aria-hidden="true"] { display: none; }
+    .footer-contact-card { padding: 28px 34px; border: 1px solid #2d5a58; border-radius: 22px; background: #194747; }
+    .footer-contact-card h3 { margin: 0 0 18px; color: #f3fbf8; font-size: 20px; }
+    .footer-contact-card h3::after { content: ""; display: block; width: 70px; height: 4px; margin-top: 13px; border-radius: 3px; background: #7ed1c3; }
+    .footer-contact-card .footer-links { gap: 12px; color: #d3e6e1; font-size: 15px; }
+    .footer-contact-card .footer-links a { display: flex; align-items: center; gap: 12px; width: fit-content; }
+    .footer-contact-card .footer-links a::before, .footer-contact-card .footer-links span::before { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; background: #245b58; color: #bcebe1; font-size: 15px; }
+    .footer-contact-card .footer-links a:first-child::before { content: "✉"; }
+    .footer-contact-card .footer-links a:nth-child(2)::before { content: "☎"; }
+    .footer-contact-card .footer-links span { display: flex; align-items: center; gap: 12px; }
+    .footer-contact-card .footer-links span::before { content: "◷"; }
     footer .logo { color: white; }
     footer .logo-mark { color: var(--brand-dark); background: #d7efea; }
     .footer-about p { max-width: 300px; margin: 14px 0 0; color: #a9c1bc; font-size: 13px; }
@@ -163,8 +174,7 @@
       .analysis-layout { grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); }
       .advantage-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; }
       .adv-card, .adv-card:nth-child(n) { grid-column: auto; grid-row: auto; min-height: 170px; }
-      .footer-main { grid-template-columns: 1fr 1fr; }
-      .footer-about { grid-column: 1 / -1; }
+      .footer-main { grid-template-columns: 1fr; }
     }
     @media (max-width: 620px) {
       .container { width: min(100% - 32px, 1160px); }
@@ -189,7 +199,9 @@
       .adv-icon { margin-bottom: 13px; }
       .adv-card h3 { font-size: 14px; }
       .adv-card p { font-size: 12px; }
-      .footer-main { grid-template-columns: 1fr 1fr; gap: 25px 16px; }
+      .footer-main { grid-template-columns: 1fr; gap: 0; }
+      .footer-contact-card { padding: 22px 20px; }
+      .footer-contact-card h3 { font-size: 18px; }
       .footer-bottom { flex-direction: column; }
       .disclaimer { text-align: left; }
     }
@@ -363,11 +375,11 @@
     <div class="container">
       <div class="footer-main">
         <div class="footer-about" aria-hidden="true"></div>
-        <div class="footer-col">
+        <div class="footer-col footer-contact-card">
           <h3>Контакты</h3>
           <div class="footer-links">
             <a href="mailto:hello@laboratoria1.ru">hello@laboratoria1.ru</a>
-            <a href="tel:+78000000000">+7 (800) 000-00-00</a>
+            <a href="tel:+78125550123">+7 (812) 555-01-23</a>
             <span>Пн–Пт, 9:00–18:00</span>
           </div>
         </div>
